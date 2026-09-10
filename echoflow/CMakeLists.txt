@@ -52,6 +52,9 @@ foreach(DEPEND ${ROS_DEPENDS} ${EXTERNAL_DEPENDS})
   find_package(${DEPEND} REQUIRED)
 endforeach(DEPEND)
 
+# Provides ament_auto_depend_on_packages()
+find_package(ament_cmake_auto REQUIRED)
+
 
 ################
 ## Find files ##
@@ -85,7 +88,13 @@ foreach(NODE_FILE ${NODES})
   message("  - " ${NODE_NAME})
   list(APPEND EXECUTABLES ${NODE_NAME})
   add_executable(${NODE_NAME} ${NODE_FILE} ${HDRS} ${SRCS})
-  ament_target_dependencies(${NODE_NAME} ${ROS_DEPENDS} ${EXTERNAL_DEPENDS_LIB})
+  # ament_target_dependencies() was removed in the ament_cmake shipped with ROS 2
+  # Lyrical. ament_auto_depend_on_packages() is its replacement and, like it, copes
+  # with packages that export plain variables instead of CMake targets.
+  ament_auto_depend_on_packages(${NODE_NAME} PACKAGES ${ROS_DEPENDS})
+  if(EXTERNAL_DEPENDS_LIB)
+    target_link_libraries(${NODE_NAME} ${EXTERNAL_DEPENDS_LIB})
+  endif()
   target_include_directories(${NODE_NAME} PRIVATE "include/${PROJECT_NAME}/")
 endforeach(NODE_FILE)
 
